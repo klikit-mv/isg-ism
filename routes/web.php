@@ -20,6 +20,7 @@ use App\Http\Controllers\GoogleConnectController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LeadershipController;
+use App\Http\Controllers\LeadershipPostController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\NotificationController;
@@ -188,6 +189,9 @@ Route::middleware(['auth', 'module.access'])->group(function () {
     Route::delete('/certificates/{certificate}', [CertificateController::class, 'destroy'])->name('certificates.destroy');
     Route::post('/certificates/{certificate}/regenerate', [CertificateController::class, 'regenerate'])->name('certificates.regenerate');
 
+    Route::get('/leadership-posts', [LeadershipPostController::class, 'index'])->name('leadership-posts.index');
+    Route::post('/leadership-posts', [LeadershipPostController::class, 'store'])->name('leadership-posts.store');
+    Route::delete('/leadership-posts', [LeadershipPostController::class, 'destroy'])->name('leadership-posts.destroy');
     Route::get('/badges', [BadgeController::class, 'index'])->name('badges.index');
     Route::post('/badges/section-codes', [BadgeController::class, 'sectionCodes'])->name('badges.section-codes');
     Route::post('/badges', [BadgeController::class, 'store'])->name('badges.store');

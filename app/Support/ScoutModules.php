@@ -78,10 +78,11 @@ final class ScoutModules
                 'icon' => 'award',
                 'home' => 'certificates.index',
                 'roles' => [Role::Admin, Role::Leader, Role::Parent, Role::Student],
-                'routes' => ['certificates.*', 'leadership.*', 'badge-requests.*', 'badges.*', 'certificate-templates.*'],
+                'routes' => ['certificates.*', 'leadership.*', 'leadership-posts.*', 'badge-requests.*', 'badges.*', 'certificate-templates.*'],
                 'nav' => [
                     ['label' => 'Certificates', 'route' => 'certificates.index', 'patterns' => ['certificates.index', 'certificates.show', 'certificates.create', 'certificates.bulk-create', 'certificates.preview']],
-                    ['label' => 'Leadership', 'route' => 'leadership.index', 'patterns' => ['leadership.*']],
+                    ['label' => 'Leadership', 'route' => 'leadership.index', 'patterns' => ['leadership.index', 'leadership.show', 'leadership.create', 'leadership.edit']],
+                    ['label' => 'Leadership posts', 'route' => 'leadership-posts.index', 'roles' => [Role::Admin], 'patterns' => ['leadership-posts.*']],
                     ['label' => 'Badge requests', 'route' => 'badge-requests.index', 'patterns' => ['badge-requests.*']],
                     ['label' => 'Badges', 'route' => 'badges.index', 'roles' => [Role::Admin, Role::Leader], 'patterns' => ['badges.*']],
                     ['label' => 'Templates', 'route' => 'certificate-templates.index', 'roles' => [Role::Admin], 'patterns' => ['certificate-templates.*']],

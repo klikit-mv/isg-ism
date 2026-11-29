@@ -41,7 +41,7 @@ class LeadershipRecordService
     public function create(array $data, User $actor): LeadershipRecord
     {
         $record = LeadershipRecord::query()->create($this->attributes($data) + ['created_by' => $actor->id, 'updated_by' => $actor->id]);
-        $this->audit->record('leadership.created', $record, ['patrol_or_six' => $record->patrol_or_six], $actor);
+        $this->audit->record('leadership.created', $record, ['post' => $record->post, 'unit' => $record->unit()], $actor);
 
         return $record;
     }
@@ -59,7 +59,7 @@ class LeadershipRecordService
 
     public function delete(LeadershipRecord $record, User $actor): void
     {
-        $this->audit->record('leadership.deleted', $record, ['patrol_or_six' => $record->patrol_or_six], $actor);
+        $this->audit->record('leadership.deleted', $record, ['post' => $record->post, 'unit' => $record->unit()], $actor);
         $record->delete();
     }
 
@@ -69,11 +69,13 @@ class LeadershipRecordService
      */
     private function attributes(array $data): array
     {
+        $senior = app(LeadershipPostService::class)->isSenior($data['post']);
+
         return [
             'student_id' => $data['student_id'],
             'post' => $data['post'],
-            'patrol_or_six' => $data['patrol_or_six'],
-            'troop_or_group' => filled($data['troop_or_group'] ?? null) ? $data['troop_or_group'] : config('scout.organisation'),
+            'patrol_or_six' => $senior ? '' : (string) ($data['patrol_or_six'] ?? ''),
+            'troop_or_group' => $senior ? (string) ($data['troop_or_group'] ?? '') : '',
             'start_date' => $data['start_date'],
             'end_date' => $data['end_date'] ?? null,
         ];

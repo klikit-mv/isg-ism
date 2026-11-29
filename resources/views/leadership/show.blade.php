@@ -1,5 +1,5 @@
 <x-app-layout title="Leadership record">
-    <x-page-header :title="$record->patrol_or_six" :description="$record->student?->name.' · '.$record->troop_or_group">
+    <x-page-header :title="$record->post ?: 'Leadership record'" :description="$record->student?->name.' · '.$record->unit()">
         <x-slot:actions>
             <a href="{{ route('leadership.index') }}" class="btn-secondary">All records</a>
             @can('update', $record)
@@ -26,9 +26,12 @@
         <dl class="grid gap-4 text-sm sm:grid-cols-2">
             <div><dt class="text-gray-500">Scout</dt><dd>{{ $record->student?->name }}</dd></div>
             <div><dt class="text-gray-500">Post</dt><dd>{{ $record->post ?: '—' }}</dd></div>
-            <div><dt class="text-gray-500">Patrol or six</dt><dd>{{ $record->patrol_or_six }}</dd></div>
-            <div><dt class="text-gray-500">Troop or group</dt><dd>{{ $record->troop_or_group }}</dd></div>
-            <div><dt class="text-gray-500">Start</dt><dd>{{ scout_long_date($record->start_date) }}</dd></div>
+            @if ($record->isSenior())
+                <div><dt class="text-gray-500">Troop or group</dt><dd>{{ $record->troop_or_group }}</dd></div>
+            @else
+                <div><dt class="text-gray-500">Patrol or six</dt><dd>{{ $record->patrol_or_six }}</dd></div>
+            @endif
+            <div><dt class="text-gray-500">Date on certificate</dt><dd>{{ $record->start_date->format('F Y') }}</dd></div>
             <div><dt class="text-gray-500">End</dt><dd>{{ scout_long_date($record->end_date) ?: '—' }}</dd></div>
             <div><dt class="text-gray-500">Certificate</dt><dd>
                 @if ($record->certificate)

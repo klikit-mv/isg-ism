@@ -37,7 +37,7 @@ final class CertificateTemplateDefaults
                 <p class="name">{{name}}</p>
                 <p class="lead">is hereby appointed to function as</p>
                 <p class="title">{{post}}</p>
-                <p class="lead">of {{patrol_or_six}} in {{troop_or_group}}</p>
+                <p class="lead">of {{unit}}</p>
                 <p class="lead">from {{start_date}}</p>',
             ],
         };

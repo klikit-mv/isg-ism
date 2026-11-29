@@ -228,14 +228,15 @@ class CertificateWorkflowTest extends TestCase
             'student_id' => $student->id, 'post' => 'Patrol Leader', 'patrol_or_six' => 'Eagle Patrol', 'start_date' => '2026-01-10', 'end_date' => '2026-05-20',
         ])->assertSessionHas('success');
         $record = LeadershipRecord::query()->firstOrFail();
-        $this->assertSame(config('scout.organisation'), $record->troop_or_group);
+        $this->assertSame('', $record->troop_or_group);
 
         $this->actingAs($admin)->post("/leadership/{$record->uuid}/generate");
         $certificate = $record->fresh()->certificate;
         $this->assertSame('FLHSG-LEAD-2026-001', $certificate->cert_number);
 
         $html = app(CertificateGenerationService::class)->previewHtml($certificate);
-        $this->assertStringContainsString('10 January 2026', $html);
+        $this->assertStringContainsString('January 2026', $html);
+        $this->assertStringNotContainsString('10 January 2026', $html);
         $this->assertStringNotContainsString('20 May 2026', $html);
 
         $this->actingAs($admin)->put("/leadership/{$record->uuid}", ['student_id' => $student->id, 'post' => 'Second', 'patrol_or_six' => 'Hawk Patrol', 'start_date' => '2026-02-01']);
@@ -396,7 +397,7 @@ class CertificateWorkflowTest extends TestCase
         $certificate->update(['template_id' => $template->id]);
         app(CertificateGenerationService::class)->regenerate($certificate->fresh(), $this->admin());
 
-        foreach (['<Name>' => 'Aisha Ahmed', '<post>' => 'Patrol Leader', '<patrol>' => 'Eagle Patrol', '<start date>' => '10 January 2026', '{{post}}' => 'Patrol Leader'] as $placeholder => $value) {
+        foreach (['<Name>' => 'Aisha Ahmed', '<post>' => 'Patrol Leader', '<patrol>' => 'Eagle Patrol', '<start date>' => 'January 2026', '{{post}}' => 'Patrol Leader'] as $placeholder => $value) {
             $this->assertSame($value, $capture[$placeholder] ?? null, $placeholder);
         }
     }
@@ -409,8 +410,8 @@ class CertificateWorkflowTest extends TestCase
         Group::factory()->ledBy($leader)->withMembers($mine)->create();
         $record = LeadershipRecord::query()->create(['student_id' => $mine->id, 'post' => 'Patrol Leader', 'patrol_or_six' => 'Lion Six', 'troop_or_group' => 'Group', 'start_date' => '2026-01-01']);
 
-        $this->actingAs($leader)->post('/leadership', ['student_id' => $other->id, 'post' => 'Y', 'patrol_or_six' => 'X', 'start_date' => '2026-01-01'])->assertForbidden();
-        $this->actingAs($leader)->put("/leadership/{$record->uuid}", ['student_id' => $mine->id, 'post' => 'Leader', 'patrol_or_six' => 'Lion Six', 'start_date' => '2026-01-01', 'end_date' => '2025-01-01'])->assertSessionHasErrors('end_date');
+        $this->actingAs($leader)->post('/leadership', ['student_id' => $other->id, 'post' => 'Patrol Leader', 'patrol_or_six' => 'X', 'start_date' => '2026-01-01'])->assertForbidden();
+        $this->actingAs($leader)->put("/leadership/{$record->uuid}", ['student_id' => $mine->id, 'post' => 'Patrol Leader', 'patrol_or_six' => 'Lion Six', 'start_date' => '2026-01-01', 'end_date' => '2025-01-01'])->assertSessionHasErrors('end_date');
 
         $parent = $this->parentOf($mine);
         $this->actingAs($parent)->get('/leadership')->assertOk()->assertSee('Lion Six');

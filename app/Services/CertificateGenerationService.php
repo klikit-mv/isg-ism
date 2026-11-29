@@ -149,7 +149,7 @@ class CertificateGenerationService
         $certificate = $this->issue(CertificateType::Leadership, $student, $template, $actor, fn () => [
             'cert_number' => $this->numbers->nextLeadershipNumber((int) $record->start_date->format('Y')),
             'date_awarded' => $record->start_date->toDateString(),
-            'title' => 'Leadership — '.$record->patrol_or_six,
+            'title' => 'Leadership — '.$record->post.' — '.$record->unit(),
         ], function (Certificate $certificate) use ($record): void {
             $record->update(['certificate_id' => $certificate->id]);
         });
@@ -214,6 +214,14 @@ class CertificateGenerationService
     /**
      * @return array<string, string>
      */
+    /**
+     * Leadership certificates print the start date as month and year (MMMM YYYY).
+     */
+    private function monthYear(CarbonInterface|string|null $date): string
+    {
+        return $date === null ? '' : Carbon::parse($date)->setTimezone(config('scout.timezone'))->format('F Y');
+    }
+
     private function sampleValues(CertificateTemplate $template): array
     {
         $sample = new Certificate([
@@ -233,8 +241,9 @@ class CertificateGenerationService
         $values = $this->valuesFor($sample);
         $values['post'] = 'Patrol Leader';
         $values['patrol_or_six'] = $values['patrol'] = 'Eagle Patrol';
-        $values['troop_or_group'] = (string) config('scout.organisation');
-        $values['start_date'] = scout_long_date(scout_now());
+        $values['troop_or_group'] = '';
+        $values['unit'] = 'Eagle Patrol';
+        $values['start_date'] = $this->monthYear(scout_now());
 
         return $values;
     }
@@ -257,14 +266,15 @@ class CertificateGenerationService
             'name' => (string) $certificate->student_name,
             'badge' => (string) $certificate->badge_name,
             'certno' => (string) $certificate->cert_number,
-            'date' => scout_long_date($certificate->date_awarded),
+            'date' => $certificate->type === CertificateType::Leadership ? $this->monthYear($certificate->date_awarded) : scout_long_date($certificate->date_awarded),
             'id_card_no' => (string) $certificate->id_card_no,
             'title' => (string) $certificate->title,
             'post' => (string) $record?->post,
             'patrol_or_six' => (string) $record?->patrol_or_six,
             'patrol' => (string) $record?->patrol_or_six,
             'troop_or_group' => (string) $record?->troop_or_group,
-            'start_date' => $record ? scout_long_date($record->start_date) : '',
+            'start_date' => $record ? $this->monthYear($record->start_date) : '',
+            'unit' => (string) $record?->unit(),
             'organisation' => (string) config('scout.organisation'),
             'logo' => $this->settings->logoDataUri() ?? CertificateTemplateDefaults::logoDataUri(),
             'signature' => '',
@@ -381,7 +391,10 @@ class CertificateGenerationService
 
     private function htmlFor(?CertificateTemplate $template, CertificateType $type): string
     {
-        return filled($template?->template_content) ? (string) $template->template_content : CertificateTemplateDefaults::for($type);
+        $html = filled($template?->template_content) ? (string) $template->template_content : CertificateTemplateDefaults::for($type);
+
+        // Layouts saved before senior posts existed printed both a patrol and a troop.
+        return str_replace('of {{patrol_or_six}} in {{troop_or_group}}', 'of {{unit}}', $html);
     }
 
     private function assertTemplate(?CertificateTemplate $template, CertificateType $type): void

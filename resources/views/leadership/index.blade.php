@@ -19,8 +19,8 @@
                 <tr>
                     <td data-label="Scout" class="font-medium">{{ $record->student?->name }}</td>
                     <td data-label="Post">{{ $record->post ?: '—' }}</td>
-                    <td data-label="Patrol or six">{{ $record->patrol_or_six }}</td>
-                    <td data-label="Troop or group">{{ $record->troop_or_group }}</td>
+                    <td data-label="Patrol or six">{{ $record->patrol_or_six ?: '—' }}</td>
+                    <td data-label="Troop or group">{{ $record->troop_or_group ?: '—' }}</td>
                     <td data-label="Start">{{ scout_date($record->start_date) }}</td>
                     <td data-label="End">{{ scout_date($record->end_date) ?: '—' }}</td>
                     <td data-label="Certificate" class="font-mono text-xs">{{ $record->certificate?->cert_number ?? '—' }}</td>

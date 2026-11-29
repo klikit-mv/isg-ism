@@ -177,7 +177,7 @@
             @foreach ($leadershipRecords as $record)
                 <tr>
                     <td data-label="Patrol or six">
-                        @if (Route::has('leadership.show'))<a class="link" href="{{ route('leadership.show', $record) }}">{{ $record->patrol_or_six }}</a>@else{{ $record->patrol_or_six }}@endif
+                        @if (Route::has('leadership.show'))<a class="link" href="{{ route('leadership.show', $record) }}">{{ $record->unit() ?: $record->post }}</a>@else{{ $record->unit() }}@endif
                     </td>
                     <td data-label="Troop or group">{{ $record->troop_or_group }}</td>
                     <td data-label="Start">{{ scout_date($record->start_date) }}</td>

@@ -8,9 +8,11 @@ use App\Models\LeadershipRecord;
 use App\Models\Student;
 use App\Services\CertificateGenerationService;
 use App\Services\LeaderScopeService;
+use App\Services\LeadershipPostService;
 use App\Services\LeadershipRecordService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class LeadershipController extends Controller
@@ -28,7 +30,7 @@ class LeadershipController extends Controller
     {
         $this->authorize('create', LeadershipRecord::class);
 
-        return view('leadership.form', ['record' => new LeadershipRecord(['troop_or_group' => config('scout.organisation')]), 'students' => $this->studentOptions($request)]);
+        return view('leadership.form', ['record' => new LeadershipRecord(['troop_or_group' => config('scout.organisation')]), 'students' => $this->studentOptions($request), 'posts' => app(LeadershipPostService::class)->all()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -55,7 +57,7 @@ class LeadershipController extends Controller
     {
         $this->authorize('update', $leadership);
 
-        return view('leadership.form', ['record' => $leadership, 'students' => $this->studentOptions($request)]);
+        return view('leadership.form', ['record' => $leadership, 'students' => $this->studentOptions($request), 'posts' => app(LeadershipPostService::class)->all()]);
     }
 
     public function update(Request $request, LeadershipRecord $leadership): RedirectResponse
@@ -104,11 +106,15 @@ class LeadershipController extends Controller
      */
     private function validated(Request $request): array
     {
+        $posts = app(LeadershipPostService::class);
+        $senior = $posts->isSenior($request->input('post'));
+        $current = $request->route('leadership')?->post;
+
         return $request->validate([
             'student_id' => ['required', 'integer', 'exists:students,id'],
-            'post' => ['required', 'string', 'max:255'],
-            'patrol_or_six' => ['required', 'string', 'max:255'],
-            'troop_or_group' => ['nullable', 'string', 'max:255'],
+            'post' => ['required', 'string', 'max:255', Rule::in([...$posts->names(), ...($current ? [$current] : [])])],
+            'patrol_or_six' => [$senior ? 'nullable' : 'required', 'string', 'max:255'],
+            'troop_or_group' => [$senior ? 'required' : 'nullable', 'string', 'max:255'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ]);
