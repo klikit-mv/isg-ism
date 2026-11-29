@@ -31,6 +31,16 @@
 
     <p class="text-xs text-gray-500" x-show="source === 'builtin'">The simple built-in layout is used.</p>
 </div>
+<details class="rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-600 dark:border-gray-700 dark:text-gray-300">
+    <summary class="cursor-pointer font-medium">Fields you can put in the template</summary>
+    <dl class="mt-2 space-y-1">
+        <div><dt class="inline font-semibold">All:</dt> <dd class="inline">@{{name}} @{{certno}} @{{organisation}}</dd></div>
+        <div><dt class="inline font-semibold">Badge:</dt> <dd class="inline">@{{badge}} @{{date}}</dd></div>
+        <div><dt class="inline font-semibold">General:</dt> <dd class="inline">@{{title}} @{{id_card_no}} @{{date}}</dd></div>
+        <div><dt class="inline font-semibold">Leadership (from the leadership record):</dt> <dd class="inline">@{{post}} @{{patrol_or_six}} (patrol or six posts) @{{troop_or_group}} (senior posts) @{{unit}} (whichever applies) @{{start_date}} or @{{date}} (month and year)</dd></div>
+        <p>Google Slides also accepts angle brackets such as &lt;Name&gt;, &lt;post&gt; and &lt;start date&gt;.</p>
+    </dl>
+</details>
 <x-form.select name="activity_id" label="Linked activity (general only)" :options="$activities" :value="$template->activity_id" placeholder="None" :id="'tact-'.$suffix"/>
 <input type="hidden" name="active" value="0">
 <x-form.checkbox name="active" label="Active" :checked="$template->active"/>

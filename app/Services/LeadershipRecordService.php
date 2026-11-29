@@ -21,13 +21,14 @@ class LeadershipRecordService
         $query = LeadershipRecord::query()
             ->with('student', 'certificate')
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w
-                ->where('patrol_or_six', 'like', "%{$term}%")
+                ->where('post', 'like', "%{$term}%")
+                ->orWhere('patrol_or_six', 'like', "%{$term}%")
                 ->orWhere('troop_or_group', 'like', "%{$term}%")
                 ->orWhereHas('student', fn ($s) => $s->where('name', 'like', "%{$term}%"))));
 
         $this->scope->constrainByStudent($query, $user);
         Sort::applyKey($query, $filters['sort'] ?? null, $filters['dir'] ?? null, [
-            'start' => 'start_date', 'end' => 'end_date', 'post' => 'post', 'patrol' => 'patrol_or_six', 'troop' => 'troop_or_group',
+            'start' => 'start_date', 'end' => 'end_date', 'post' => 'post', 'unit' => fn ($q, $dir) => $q->orderByRaw("CASE WHEN patrol_or_six <> '' THEN patrol_or_six ELSE troop_or_group END ".($dir === 'desc' ? 'DESC' : 'ASC')),
             'scout' => fn ($q, $dir) => $q->orderBy(DB::table('students')->select('name')->whereColumn('students.id', 'leadership_records.student_id'), $dir),
             'certificate' => 'certificate_id',
         ], 'start', 'desc', 'leadership_records.id');
