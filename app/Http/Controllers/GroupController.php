@@ -11,12 +11,14 @@ use App\Models\Subgroup;
 use App\Models\User;
 use App\Services\GroupService;
 use App\Services\LeaderScopeService;
+use App\Services\XlsxExportService;
 use App\Support\Pagination;
 use App\Support\Sort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class GroupController extends Controller
 {
@@ -38,6 +40,23 @@ class GroupController extends Controller
             ->withQueryString();
 
         return view('groups.index', ['groups' => $groups]);
+    }
+
+    public function export(Request $request, XlsxExportService $exporter): BinaryFileResponse
+    {
+        $this->authorize('viewAny', Group::class);
+        $user = $request->user();
+
+        $groups = Group::query()
+            ->with(['members', 'leaders', 'assistantLeaders', 'subgroups'])
+            ->when(! $user->isAdmin(), fn ($q) => $q->whereIn('id', $this->scope->getLeaderGroupIds($user) ?: [0]))
+            ->when($request->query('q'), fn ($q, $term) => $q->where('name', 'like', "%{$term}%"))
+            ->orderBy('name')
+            ->get();
+
+        $path = $exporter->exportGroups($groups, $user);
+
+        return response()->download($path, 'groups-'.scout_now()->format('Ymd').'.xlsx')->deleteFileAfterSend();
     }
 
     public function store(Request $request): RedirectResponse

@@ -15,6 +15,7 @@ use App\Enums\ScoutSection;
 use App\Enums\ShopItemStatus;
 use App\Enums\StudentStatus;
 use App\Enums\UserStatus;
+use App\Models\Group;
 use App\Models\User;
 use App\Support\Import\SpreadsheetDropdowns;
 use App\Support\Import\TemplateBuilder;
@@ -62,6 +63,67 @@ class XlsxExportService
         $rows[] = $this->reports->totalsRow($type, $this->reports->totals($type, $filters, $user));
 
         return $this->write($rows, $format, $type, null, 5, $this->reportDropdowns($type));
+    }
+
+    /**
+     * Groups with their sub groups: a summary sheet (one row per group) and a members sheet (one row per scout, with the
+     * sub group they are in).
+     *
+     * @param  iterable<Group>  $groups  loaded with members, leaders, assistantLeaders and subgroups
+     */
+    public function exportGroups(iterable $groups, User $user): string
+    {
+        $summary = [[config('scout.organisation')], ['Groups report'], ['Generated '.scout_datetime(now()).' by '.$user->name], [],
+            ['Group', 'Type', 'Section', 'Status', 'Members', 'Leaders', 'Rover assistants', 'Sub groups', 'Scouts without a sub group']];
+        $members = [['Group', 'Sub group', 'Scout', 'Index', 'National ID', 'Section', 'Status']];
+
+        foreach ($groups as $group) {
+            $subgroupNames = $group->subgroups->pluck('name', 'id');
+            $unassigned = $group->members->filter(fn ($m) => ! $subgroupNames->has($m->pivot->subgroup_id))->count();
+
+            $summary[] = [
+                $group->name, $group->type, $group->section?->value ?? 'Mixed', $group->status?->value, $group->members->count(),
+                $group->leaders->pluck('name')->implode(', '), $group->assistantLeaders->pluck('name')->implode(', '),
+                $group->subgroups->map(fn ($sub) => $sub->name.' ('.$group->members->where('pivot.subgroup_id', $sub->id)->count().')')->implode(', '),
+                $unassigned,
+            ];
+
+            foreach ($group->members->sortBy('name') as $member) {
+                $members[] = [$group->name, $subgroupNames->get($member->pivot->subgroup_id, '—'), $member->name, $member->index_number, $member->national_id, $member->section?->value, $member->status?->value];
+            }
+
+            foreach ($group->subgroups as $sub) {
+                if ($group->members->where('pivot.subgroup_id', $sub->id)->isEmpty()) {
+                    $members[] = [$group->name, $sub->name, '(no scouts)', null, null, null, null];
+                }
+            }
+        }
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet()->setTitle('Groups');
+        $sheet->fromArray($summary, null, 'A1', true);
+        $sheet->getStyle('A5:I5')->getFont()->setBold(true);
+        $second = $spreadsheet->createSheet()->setTitle('Members by sub group');
+        $second->fromArray($members, null, 'A1', true);
+        $second->getStyle('A1:G1')->getFont()->setBold(true);
+
+        foreach ([$sheet, $second] as $worksheet) {
+            foreach (range('A', 'I') as $column) {
+                $worksheet->getColumnDimension($column)->setAutoSize(true);
+            }
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
+        $path = storage_path('app/private/exports/groups-'.now()->format('Ymd-His').'-'.Str::random(8).'.xlsx');
+
+        if (! is_dir(dirname($path))) {
+            mkdir(dirname($path), 0775, true);
+        }
+
+        (new Xlsx($spreadsheet))->save($path);
+        $spreadsheet->disconnectWorksheets();
+
+        return $path;
     }
 
     /**

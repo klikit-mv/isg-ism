@@ -1,6 +1,7 @@
 <x-app-layout title="Groups">
     <x-page-header title="Groups" description="Patrols, sixes and crews. Leaders see the scouts in the groups they lead.">
         <x-slot:actions>
+            <a href="{{ route('groups.export', request()->only('q')) }}" class="btn-secondary" data-testid="export-groups">Download Excel</a>
             @can('create', \App\Models\Group::class)
                 <button type="button" class="btn-primary" x-data x-on:click="$dispatch('open-modal', 'create-group')">Create group</button>
             @endcan
