@@ -9,28 +9,30 @@
 
     @foreach ($uninvoiced as $row)
         @php($feeYear = $row['year'])
-        <details class="mb-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900" data-testid="uninvoiced-notice" data-year="{{ $feeYear->year }}">
-            <summary class="cursor-pointer select-none p-4 font-semibold">{{ $feeYear->year }}: {{ $row['people']->count() }} active {{ \Illuminate\Support\Str::plural('scout', $row['people']->count()) }} not invoiced ({{ scout_money($feeYear->amount) }} each)</summary>
-            <div class="px-4 pb-4">
-                <ul class="divide-y divide-amber-200 text-sm">
-                    @foreach ($row['people'] as $person)
-                        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-                            <span><span class="font-medium">{{ $person['name'] }}</span> <span class="opacity-75">· {{ $person['national_id'] }}@if ($person['section']) · {{ $person['section'] }}@endif</span></span>
-                            <form method="POST" action="{{ route('annual-fees.generate.store', $feeYear) }}">
-                                @csrf
-                                <input type="hidden" name="people[]" value="{{ $person['key'] }}">
-                                <input type="hidden" name="sections[{{ $person['key'] }}]" value="{{ $person['section'] }}">
-                                <button class="btn-primary btn-sm">Generate invoice</button>
-                            </form>
-                        </li>
-                    @endforeach
-                </ul>
-                <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                    <x-confirm :action="route('annual-fees.generate-all', $feeYear)" label="Invoice all {{ $row['people']->count() }}" variant="accent" title="Invoice every active scout for {{ $feeYear->year }}" :message="'Creates a '.scout_money($feeYear->amount).' invoice for each of the '.$row['people']->count().' scouts above.'" confirm="Create invoices"/>
-                    <a href="{{ route('annual-fees.generate', $feeYear) }}" class="underline">Choose people</a>
-                </div>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900" data-testid="uninvoiced-notice" data-year="{{ $feeYear->year }}">
+            <span class="font-semibold">{{ $feeYear->year }}: {{ $row['people']->count() }} active {{ \Illuminate\Support\Str::plural('scout', $row['people']->count()) }} not invoiced</span>
+            <button type="button" class="btn-primary btn-sm" x-data x-on:click="$dispatch('open-modal', 'uninvoiced-{{ $feeYear->year }}')">View and generate</button>
+        </div>
+        <x-modal name="uninvoiced-{{ $feeYear->year }}" title="{{ $feeYear->year }}: scouts not invoiced" maxWidth="xl">
+            <p class="mb-2 text-sm text-gray-600 dark:text-gray-300">The {{ $feeYear->year }} fee is {{ scout_money($feeYear->amount) }}. Create an invoice for each scout who needs one.</p>
+            <ul class="divide-y divide-gray-100 text-sm dark:divide-gray-700" data-testid="uninvoiced-list">
+                @foreach ($row['people'] as $person)
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <span><span class="font-medium">{{ $person['name'] }}</span> <span class="text-gray-500">· {{ $person['national_id'] }}@if ($person['section']) · {{ $person['section'] }}@endif</span></span>
+                        <form method="POST" action="{{ route('annual-fees.generate.store', $feeYear) }}">
+                            @csrf
+                            <input type="hidden" name="people[]" value="{{ $person['key'] }}">
+                            <input type="hidden" name="sections[{{ $person['key'] }}]" value="{{ $person['section'] }}">
+                            <button class="btn-primary btn-sm">Generate invoice</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+            <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                <x-confirm :action="route('annual-fees.generate-all', $feeYear)" label="Invoice all {{ $row['people']->count() }}" variant="accent" title="Invoice every active scout for {{ $feeYear->year }}" :message="'Creates a '.scout_money($feeYear->amount).' invoice for each of the '.$row['people']->count().' scouts listed.'" confirm="Create invoices"/>
+                <a href="{{ route('annual-fees.generate', $feeYear) }}" class="link">Choose people</a>
             </div>
-        </details>
+        </x-modal>
     @endforeach
 
     <div class="mb-4 grid grid-cols-3 gap-3">

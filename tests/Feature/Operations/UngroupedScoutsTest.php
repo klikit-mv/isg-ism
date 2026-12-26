@@ -35,7 +35,7 @@ class UngroupedScoutsTest extends TestCase
         $kept = Student::factory()->create(['name' => 'Kept Scout']);
         Group::factory()->create()->members()->attach($grouped->id);
 
-        $notice = preg_match('#<details[^>]*ungrouped-notice.*?</details>#s', $this->actingAs($admin)->get('/students')->getContent(), $found) ? $found[0] : '';
+        $notice = preg_match('#<ul[^>]*ungrouped-list.*?</ul>#s', $this->actingAs($admin)->get('/students')->getContent(), $found) ? $found[0] : '';
         $this->assertStringContainsString('Loose Scout', $notice);
         $this->assertStringNotContainsString('Grouped Scout', $notice);
         $this->actingAs($admin)->get('/students?status=active')->assertDontSee('ungrouped-notice', false);

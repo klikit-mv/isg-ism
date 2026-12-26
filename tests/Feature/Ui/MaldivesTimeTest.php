@@ -58,7 +58,7 @@ class MaldivesTimeTest extends TestCase
             AnnualFee::query()->create(['annual_fee_year_id' => $year->id, 'student_id' => $student->id, 'person_type' => 'Student', 'amount' => $year->amount, 'paid_amount' => '0.00', 'outstanding_amount' => $year->amount, 'status' => 'Pending']);
         }
 
-        $table = fn (string $url): string => preg_replace('#<details[^>]*uninvoiced-notice.*?</details>#s', '', $this->actingAs($admin)->get($url)->assertOk()->getContent());
+        $table = fn (string $url): string => preg_replace('#<ul[^>]*uninvoiced-list.*?</ul>#s', '', $this->actingAs($admin)->get($url)->assertOk()->getContent());
 
         $this->assertStringContainsString('Billed This Year', $table('/annual-fees'));
         $this->assertStringNotContainsString('Billed Last Year', $table('/annual-fees'));

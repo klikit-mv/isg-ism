@@ -11,20 +11,26 @@
     </x-page-header>
 
     @if ($ungrouped->isNotEmpty())
-        <details class="mb-4 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900" data-testid="ungrouped-notice">
-            <summary class="cursor-pointer select-none p-4 font-semibold">{{ $ungrouped->count() }} active {{ \Illuminate\Support\Str::plural('scout', $ungrouped->count()) }} not in any group</summary>
-            <form method="POST" action="{{ route('students.deactivate-ungrouped') }}" class="px-4 pb-4" x-data="{ all: false }">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900" data-testid="ungrouped-notice">
+            <span class="font-semibold">{{ $ungrouped->count() }} active {{ \Illuminate\Support\Str::plural('scout', $ungrouped->count()) }} not in any group</span>
+            <button type="button" class="btn-primary btn-sm" x-data x-on:click="$dispatch('open-modal', 'ungrouped-scouts')">View and make inactive</button>
+        </div>
+        <x-modal name="ungrouped-scouts" title="Scouts not in any group" maxWidth="xl">
+            <form method="POST" action="{{ route('students.deactivate-ungrouped') }}" x-data="{ all: false }">
                 @csrf
-                <p class="mb-2 text-sm">Scouts who belong to a group stay active. Choose the scouts below to make inactive (reason: "Not in any group").</p>
+                <p class="mb-2 text-sm text-gray-600 dark:text-gray-300">Scouts who belong to a group stay active. Tick the scouts to make inactive (reason: "Not in any group").</p>
                 <label class="mb-1 flex items-center gap-2 text-sm font-medium"><input type="checkbox" x-model="all" x-on:change="$root.querySelectorAll('input[name=\'students[]\']').forEach(c => c.checked = all)" class="rounded border-gray-300 text-navy-600"> Select all</label>
-                <ul class="divide-y divide-amber-200 text-sm">
+                <ul class="divide-y divide-gray-100 text-sm dark:divide-gray-700" data-testid="ungrouped-list">
                     @foreach ($ungrouped as $person)
-                        <li class="py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="students[]" value="{{ $person->id }}" class="rounded border-gray-300 text-navy-600"> <span class="font-medium">{{ $person->name }}</span> <span class="opacity-75">· {{ $person->national_id }} · {{ $person->section?->value }}</span></label></li>
+                        <li class="py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="students[]" value="{{ $person->id }}" class="rounded border-gray-300 text-navy-600"> <span class="font-medium">{{ $person->name }}</span> <span class="text-gray-500">· {{ $person->national_id }} · {{ $person->section?->value }}</span></label></li>
                     @endforeach
                 </ul>
-                <button class="btn-primary btn-sm mt-3">Make selected inactive</button>
+                <div class="mt-4 flex justify-end gap-2">
+                    <button type="button" class="btn-secondary" x-on:click="$dispatch('close-modal', 'ungrouped-scouts')">Cancel</button>
+                    <button class="btn-primary">Make selected inactive</button>
+                </div>
             </form>
-        </details>
+        </x-modal>
     @endif
 
     <x-filters>
