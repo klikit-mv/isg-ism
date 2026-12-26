@@ -10,6 +10,23 @@
         </x-slot:actions>
     </x-page-header>
 
+    @if ($ungrouped->isNotEmpty())
+        <details class="mb-4 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900" data-testid="ungrouped-notice">
+            <summary class="cursor-pointer select-none p-4 font-semibold">{{ $ungrouped->count() }} active {{ \Illuminate\Support\Str::plural('scout', $ungrouped->count()) }} not in any group</summary>
+            <form method="POST" action="{{ route('students.deactivate-ungrouped') }}" class="px-4 pb-4" x-data="{ all: false }">
+                @csrf
+                <p class="mb-2 text-sm">Scouts who belong to a group stay active. Choose the scouts below to make inactive (reason: "Not in any group").</p>
+                <label class="mb-1 flex items-center gap-2 text-sm font-medium"><input type="checkbox" x-model="all" x-on:change="$root.querySelectorAll('input[name=\'students[]\']').forEach(c => c.checked = all)" class="rounded border-gray-300 text-navy-600"> Select all</label>
+                <ul class="divide-y divide-amber-200 text-sm">
+                    @foreach ($ungrouped as $person)
+                        <li class="py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="students[]" value="{{ $person->id }}" class="rounded border-gray-300 text-navy-600"> <span class="font-medium">{{ $person->name }}</span> <span class="opacity-75">· {{ $person->national_id }} · {{ $person->section?->value }}</span></label></li>
+                    @endforeach
+                </ul>
+                <button class="btn-primary btn-sm mt-3">Make selected inactive</button>
+            </form>
+        </details>
+    @endif
+
     <x-filters>
         <x-form.input name="q" label="Search" :value="request('q')" placeholder="Name, National ID or index"/>
         <x-form.select name="section" label="Section" :options="\App\Enums\ScoutSection::options()" :value="request('section')" placeholder="Any section"/>

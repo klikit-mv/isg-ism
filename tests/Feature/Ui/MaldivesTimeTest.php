@@ -58,9 +58,14 @@ class MaldivesTimeTest extends TestCase
             AnnualFee::query()->create(['annual_fee_year_id' => $year->id, 'student_id' => $student->id, 'person_type' => 'Student', 'amount' => $year->amount, 'paid_amount' => '0.00', 'outstanding_amount' => $year->amount, 'status' => 'Pending']);
         }
 
-        $this->actingAs($admin)->get('/annual-fees')->assertOk()->assertSee('Billed This Year')->assertDontSee('Billed Last Year');
-        $this->actingAs($admin)->get('/annual-fees?year=2026')->assertSee('Billed Last Year')->assertDontSee('Billed This Year');
-        $this->actingAs($admin)->get('/annual-fees?year=')->assertSee('Billed Last Year')->assertSee('Billed This Year');
+        $table = fn (string $url): string => preg_replace('#<details[^>]*uninvoiced-notice.*?</details>#s', '', $this->actingAs($admin)->get($url)->assertOk()->getContent());
+
+        $this->assertStringContainsString('Billed This Year', $table('/annual-fees'));
+        $this->assertStringNotContainsString('Billed Last Year', $table('/annual-fees'));
+        $this->assertStringContainsString('Billed Last Year', $table('/annual-fees?year=2026'));
+        $this->assertStringNotContainsString('Billed This Year', $table('/annual-fees?year=2026'));
+        $this->assertStringContainsString('Billed Last Year', $table('/annual-fees?year='));
+        $this->assertStringContainsString('Billed This Year', $table('/annual-fees?year='));
         $this->actingAs($admin)->get('/reports/annual-fees')->assertOk()->assertSee('Billed This Year')->assertDontSee('Billed Last Year');
         $this->actingAs($admin)->get('/reports/annual-fees?year=')->assertSee('Billed Last Year')->assertSee('Billed This Year');
     }

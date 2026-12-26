@@ -99,6 +99,7 @@ Route::middleware(['auth', 'module.access'])->group(function () {
     Route::get('/students/import/template', [StudentImportController::class, 'template'])->name('students.import.template');
     Route::post('/students/import/preview', [StudentImportController::class, 'preview'])->name('students.import.preview');
     Route::post('/students/import/confirm', [StudentImportController::class, 'confirm'])->name('students.import.confirm');
+    Route::post('/students/deactivate-ungrouped', [StudentController::class, 'deactivateUngrouped'])->name('students.deactivate-ungrouped');
     Route::resource('students', StudentController::class);
     Route::get('/students/{student}/certificates', [StudentController::class, 'certificates'])->name('students.certificates');
     Route::get('/students/{student}/badge-requests', [StudentController::class, 'badgeRequests'])->name('students.badge-requests');

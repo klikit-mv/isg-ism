@@ -45,7 +45,11 @@ class StudentController extends Controller
 
         $pendingCount = $user->isStaff() ? Student::query()->where('status', StudentStatus::Pending->value)->count() : 0;
 
-        return view('students.index', compact('students', 'pendingCount'));
+        $ungrouped = $user->isAdmin() && ! $request->hasAny(['q', 'section', 'status', 'group'])
+            ? Student::query()->where('status', StudentStatus::Active->value)->whereDoesntHave('groups')->orderBy('name')->get()
+            : collect();
+
+        return view('students.index', compact('students', 'pendingCount', 'ungrouped'));
     }
 
     public function create(): View
@@ -164,6 +168,20 @@ class StudentController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+    /**
+     * Make the chosen active scouts inactive when they are not in any group. Scouts who are in a group are skipped.
+     */
+    public function deactivateUngrouped(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $data = $request->validate(['students' => ['required', 'array', 'min:1'], 'students.*' => ['integer']], ['students.required' => 'Select at least one scout.']);
+
+        $count = $this->students->deactivateUngrouped($request->user(), array_map('intval', $data['students']));
+
+        return back()->with('success', "{$count} scout(s) made inactive.");
     }
 
     public function changeStatus(Request $request, Student $student): RedirectResponse

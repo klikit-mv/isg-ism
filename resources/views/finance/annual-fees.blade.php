@@ -7,6 +7,32 @@
         </x-slot:actions>
     </x-page-header>
 
+    @foreach ($uninvoiced as $row)
+        @php($feeYear = $row['year'])
+        <details class="mb-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900" data-testid="uninvoiced-notice" data-year="{{ $feeYear->year }}">
+            <summary class="cursor-pointer select-none p-4 font-semibold">{{ $feeYear->year }}: {{ $row['people']->count() }} active {{ \Illuminate\Support\Str::plural('scout', $row['people']->count()) }} not invoiced ({{ scout_money($feeYear->amount) }} each)</summary>
+            <div class="px-4 pb-4">
+                <ul class="divide-y divide-amber-200 text-sm">
+                    @foreach ($row['people'] as $person)
+                        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                            <span><span class="font-medium">{{ $person['name'] }}</span> <span class="opacity-75">· {{ $person['national_id'] }}@if ($person['section']) · {{ $person['section'] }}@endif</span></span>
+                            <form method="POST" action="{{ route('annual-fees.generate.store', $feeYear) }}">
+                                @csrf
+                                <input type="hidden" name="people[]" value="{{ $person['key'] }}">
+                                <input type="hidden" name="sections[{{ $person['key'] }}]" value="{{ $person['section'] }}">
+                                <button class="btn-primary btn-sm">Generate invoice</button>
+                            </form>
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                    <x-confirm :action="route('annual-fees.generate-all', $feeYear)" label="Invoice all {{ $row['people']->count() }}" variant="accent" title="Invoice every active scout for {{ $feeYear->year }}" :message="'Creates a '.scout_money($feeYear->amount).' invoice for each of the '.$row['people']->count().' scouts above.'" confirm="Create invoices"/>
+                    <a href="{{ route('annual-fees.generate', $feeYear) }}" class="underline">Choose people</a>
+                </div>
+            </div>
+        </details>
+    @endforeach
+
     <div class="mb-4 grid grid-cols-3 gap-3">
         <x-stat label="Records" :value="$stats['records']"/>
         <x-stat label="Fully paid" :value="$stats['paid']" tone="gold"/>

@@ -52,7 +52,14 @@ class AnnualFeeController extends Controller
 
         $stats = (clone $query)->toBase()->reorder()->select([])->selectRaw('COUNT(*) as records, SUM(CASE WHEN annual_fees.status = ? THEN 1 ELSE 0 END) as paid, COALESCE(SUM(annual_fees.amount), 0) as billed', [FeeStatus::Paid->value])->first();
 
+        $uninvoiced = $user->isAdmin() && $user->hasPermission(Permission::ManageFees)
+            ? AnnualFeeYear::query()->where('status', RecordStatus::Active->value)->orderByDesc('year')->get()
+                ->map(fn (AnnualFeeYear $y) => ['year' => $y, 'people' => $this->fees->scoutsWithoutInvoiceList($y)])
+                ->filter(fn (array $row) => $row['people']->isNotEmpty())->values()
+            : collect();
+
         return view('finance.annual-fees', [
+            'uninvoiced' => $uninvoiced,
             'fees' => tap($query->with('student', 'user', 'feeYear'), fn ($q) => Sort::apply($q, $request, [
                 'created' => 'annual_fees.created_at',
                 'year' => fn ($q, $dir) => $q->orderBy(DB::table('annual_fee_years')->select('year')->whereColumn('annual_fee_years.id', 'annual_fees.annual_fee_year_id'), $dir),
