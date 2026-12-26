@@ -182,6 +182,27 @@ class StudentService
         });
     }
 
+    /**
+     * Active scouts who are not in any group become inactive, with the reason kept on the record.
+     *
+     * @param  list<int>|null  $onlyIds  limit the check to these scouts (for example those just removed from a group)
+     * @return int how many scouts were made inactive
+     */
+    public function deactivateUngrouped(User $actor, ?array $onlyIds = null): int
+    {
+        $students = Student::query()
+            ->where('status', StudentStatus::Active->value)
+            ->whereDoesntHave('groups')
+            ->when($onlyIds !== null, fn ($q) => $q->whereIn('id', $onlyIds === [] ? [0] : $onlyIds))
+            ->get();
+
+        foreach ($students as $student) {
+            $this->setStatus($student, StudentStatus::Inactive, $actor, 'Not in any group');
+        }
+
+        return $students->count();
+    }
+
     public function delete(Student $student, User $actor): void
     {
         DB::transaction(function () use ($student, $actor): void {

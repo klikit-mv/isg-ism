@@ -7,14 +7,14 @@ use App\Enums\Role;
 use App\Enums\ScoutSection;
 use App\Exceptions\ScoutException;
 use App\Models\Group;
-use App\Models\Subgroup;
 use App\Models\Student;
+use App\Models\Subgroup;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class GroupService
 {
-    public function __construct(private AuditLogService $audit) {}
+    public function __construct(private AuditLogService $audit, private StudentService $students) {}
 
     public function create(string $name, ?string $type, User $actor, ?ScoutSection $section = null): Group
     {
@@ -49,7 +49,9 @@ class GroupService
     public function delete(Group $group, User $actor): void
     {
         $this->audit->record('group.deleted', $group, ['name' => $group->name], $actor);
+        $memberIds = $group->members()->pluck('students.id')->all();
         $group->delete();
+        $this->students->deactivateUngrouped($actor, $memberIds);
     }
 
     /**
@@ -88,7 +90,7 @@ class GroupService
         }
 
         DB::transaction(function () use ($group, $memberIds, $leaderIds, $assistantIds, $actor): void {
-            $group->members()->sync($memberIds);
+            $changes = $group->members()->sync($memberIds);
             $group->leaders()->sync($leaderIds);
             $group->assistantLeaders()->sync($assistantIds);
 
@@ -97,6 +99,8 @@ class GroupService
                 'leaders' => count($leaderIds),
                 'assistant_leaders' => count($assistantIds),
             ], $actor);
+
+            $this->students->deactivateUngrouped($actor, array_map('intval', $changes['detached']));
         });
     }
 

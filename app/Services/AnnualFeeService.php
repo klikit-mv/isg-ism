@@ -121,6 +121,16 @@ class AnnualFeeService
     }
 
     /**
+     * The active scouts that have no invoice for the year, with their details.
+     *
+     * @return Collection<int, array{key: string, type: PersonType, id: int, name: string, national_id: string, section: ?string, invoiced: bool}>
+     */
+    public function scoutsWithoutInvoiceList(AnnualFeeYear $year): Collection
+    {
+        return $this->invoicePeople($year)->filter(fn (array $p) => $p['type'] === PersonType::Student && ! $p['invoiced'])->values();
+    }
+
+    /**
      * Match the rows of an Excel/CSV list to people by National ID (when the sheet has that column) or by name, so a
      * ready-made list can be turned into invoices after a preview.
      *
